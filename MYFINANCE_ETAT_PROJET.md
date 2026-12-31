@@ -1,19 +1,32 @@
-# MYFINANCE - État du projet et travail effectué
+# MYFINANCE — État actuel du projet
 
-Date du document : 31 décembre 2026
+Date : 31 décembre 2026  
+Branche Git actuelle : `module-canaux`  
+Dernier commit Canaux : `2b9f7a8 feat: add channels module`
 
-## 1. Objectif de ce document
+## 1. Objet du document
 
-Ce document résume tout le travail effectué avec le projet MYFINANCE pendant cette session, les problèmes rencontrés, les décisions prises, l'état actuel du projet, et notre position par rapport à une version finale.
+Ce document décrit l’état réel du projet MYFINANCE au 31 décembre 2026.
 
-Il ne remplace pas une spécification fonctionnelle complète. La version finale de MYFINANCE n'a pas encore été définie dans un document détaillé contenant tous les écrans, règles métier, rapports, rôles, permissions et objectifs financiers.
+Il résume :
+
+- l’architecture actuelle ;
+- les fonctionnalités déjà développées ;
+- les problèmes rencontrés et les solutions appliquées ;
+- l’état de la base de données ;
+- le module Canaux ;
+- les validations effectuées ;
+- les limites actuelles ;
+- les tâches restantes pour une version finale.
+
+Ce document n’est pas encore un cahier des charges complet. Les règles métier financières finales, les écrans définitifs, les rapports, les permissions détaillées et les objectifs de production doivent encore être spécifiés.
 
 ## 2. Architecture actuelle
 
-Le projet est séparé en deux parties :
+Le projet est séparé en deux applications :
 
-- `Frontend/` : application React + Vite.
-- `backend/` : API Laravel.
+- `Frontend/` : React 19 + Vite + React Router + Axios.
+- `backend/` : Laravel + Sanctum + MySQL/MariaDB.
 
 Technologies principales :
 
@@ -23,169 +36,64 @@ Technologies principales :
 - Vite
 - Tailwind CSS / DaisyUI
 - Laravel
-- Sanctum pour l'authentification par jeton
+- Sanctum
 - MySQL / MariaDB via XAMPP
+- PHPUnit
+- SQLite en mémoire pour les tests
 
-## 3. Travail effectué
+## 3. Fonctionnalités déjà développées
 
-### 3.1. Base de données `myfinance`
+### 3.1. Authentification
 
-Au début, Laravel retournait l'erreur :
+Fonctionnalités disponibles :
 
-```text
-SQLSTATE[HY000] [1049] Unknown database 'myfinance'
-```
+- inscription ;
+- connexion par adresse e-mail ;
+- connexion par téléphone ;
+- mot de passe oublié ;
+- réinitialisation du mot de passe ;
+- jeton Sanctum ;
+- récupération du profil `/api/me` ;
+- déconnexion ;
+- maintien de la session par jeton ;
+- protection des routes frontend ;
+- protection des routes API par `auth:sanctum`.
 
-La base `myfinance` n'existait pas.
+La connexion accepte aussi un téléphone. Le téléphone est normalisé côté backend.
 
-Actions effectuées :
+### 3.2. Inscription
 
-- Création de la base `myfinance`.
-- Collation utilisée : `utf8mb4_unicode_ci`.
-- Exécution des migrations Laravel.
-- Création des tables principales :
-  - `users`
-  - `roles`
-  - `password_reset_tokens`
-  - `sessions`
-  - `cache`
-  - `cache_locks`
-  - `jobs`
-  - `job_batches`
-  - `failed_jobs`
-  - `personal_access_tokens`
-  - `migrations`
+Le formulaire d’inscription contient :
 
-Plus tard, MySQL a présenté une corruption InnoDB :
+- prénom ;
+- nom ;
+- adresse e-mail ;
+- téléphone ;
+- mot de passe ;
+- confirmation du mot de passe.
 
-- erreurs de pages InnoDB avec un numéro de séquence dans le futur ;
-- tables `users` et `roles` indiquées comme inexistantes dans le moteur ;
-- `CHECK TABLE` indiquait une opération échouée ;
-- MySQL ne démarrait pas correctement au premier redémarrage.
+Améliorations réalisées :
 
-Pour récupérer une base propre, la base `myfinance` a été recréée entièrement :
+- le champ téléphone conserve le focus pendant la saisie ;
+- le préfixe `+237` est ajouté automatiquement ;
+- `612345678` devient `+237612345678` ;
+- `6 12 34 56 78` devient `+237612345678` ;
+- `237612345678` devient `+237612345678` ;
+- `+237612345678` reste accepté ;
+- les espaces, tirets, points et parenthèses sont supprimés avant normalisation.
 
-- arrêt du processus MySQL concerné ;
-- suppression du dossier physique `C:\xampp\mysql\data\myfinance` ;
-- redémarrage de MySQL ;
-- création d'une nouvelle base `myfinance` ;
-- exécution des migrations ;
-- recréation des rôles ;
-- recréation du compte administrateur Trevor.
+### 3.3. Rôles
 
-Cette reconstruction a supprimé toutes les anciennes données de la base `myfinance`. Avant la reconstruction finale, la base contenait zéro utilisateur, mais la corruption rendait les tables inutilisables. La décision de recréer la base était donc la solution la plus sûre pour repartir sur une structure cohérente.
+Deux rôles sont définis :
 
-### 3.2. Rôles utilisateur et administrateur
+- `utilisateur`
+- `administrateur`
 
-La table `roles` existait mais était vide. L'inscription retournait :
+Le rôle `utilisateur` est affecté lors de l’inscription normale.
 
-```text
-No query results for model [App\Models\Role]
-```
+### 3.4. Compte administrateur
 
-Cause :
-
-- `AuthController` cherchait le rôle `utilisateur`.
-- Le rôle n'existait pas dans la table.
-
-Action :
-
-- exécution du seeder `DatabaseSeeder` ;
-- création du rôle `utilisateur` ;
-- création du rôle `administrateur`.
-
-Après la reconstruction finale de la base, les rôles ont été recréés avec les identifiants :
-
-- `1` : `utilisateur`
-- `2` : `administrateur`
-
-### 3.3. Champ téléphone de l'inscription
-
-Le champ téléphone perdait le focus après chaque chiffre.
-
-Cause :
-
-- `TextField` était déclaré à l'intérieur de `RegisterPage`.
-- À chaque frappe, `RegisterPage` se rendait à nouveau.
-- React considérait `TextField` comme un nouveau composant.
-- L'input était supprimé puis recréé, donc le focus disparaissait.
-
-Solution :
-
-- extraction de `TextField` hors de `RegisterPage` ;
-- maintien d'une identité stable pour le composant ;
-- conservation du focus pendant la saisie.
-
-Le champ téléphone utilise maintenant :
-
-- `type="tel"`
-- `inputMode="tel"`
-- placeholder `6XXXXXXXX`
-- texte d'aide : `Le préfixe +237 est ajouté automatiquement.`
-
-### 3.4. Préfixe camerounais `+237`
-
-Avant, l'utilisateur devait saisir `+237` lui-même.
-
-Comportement ajouté :
-
-- `612345678` devient `+237612345678`.
-- `6 12 34 56 78` devient `+237612345678`.
-- `237612345678` devient `+237612345678`.
-- `+237612345678` reste accepté.
-- les espaces, tirets, points et parenthèses sont supprimés avant la normalisation.
-
-Le backend valide ensuite le format final :
-
-```text
-+2376XXXXXXXX
-```
-
-Le format contient `+237`, puis `6`, puis 8 chiffres.
-
-### 3.5. Messages d'erreur utilisateur
-
-Les erreurs techniques étaient parfois visibles dans l'interface.
-
-Exemples techniques qui pouvaient apparaître :
-
-- `SQLSTATE`
-- `QueryException`
-- `No query results`
-- détails d'une exception PHP
-- messages internes du serveur
-
-Actions effectuées :
-
-- ajout d'un gestionnaire d'exceptions API dans `bootstrap/app.php` ;
-- erreurs 404 API remplacées par :
-  - `La ressource demandée est introuvable.`
-- erreurs 500 API remplacées par :
-  - `Une erreur est survenue. Veuillez réessayer dans un instant.`
-- exceptions de validation conservées pour afficher les erreurs de champ ;
-- erreurs d'authentification/autorisation conservées ;
-- erreurs de validation d'inscription traduites en français ;
-- erreurs génériques d'inscription remplacées par un message compréhensible ;
-- erreurs génériques de mot de passe oublié remplacées par un message compréhensible ;
-- erreurs de réinitialisation rendues plus simples.
-
-Exemples de messages français ajoutés :
-
-- `Le prénom est obligatoire.`
-- `L’adresse e-mail est obligatoire.`
-- `Saisissez une adresse e-mail valide.`
-- `Cette adresse e-mail est déjà utilisée.`
-- `Le numéro de téléphone est obligatoire.`
-- `Saisissez un numéro local commençant par 6 et contenant 9 chiffres.`
-- `Ce numéro de téléphone est déjà utilisé.`
-- `La confirmation du mot de passe ne correspond pas.`
-- `Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.`
-- `Saisissez votre téléphone ou adresse e-mail.`
-- `Inscription impossible pour le moment. Veuillez réessayer.`
-
-### 3.6. Compte administrateur Trevor
-
-Compte créé après la reconstruction finale :
+Un compte administrateur Trevor existe dans la base actuelle :
 
 - prénom : Trevor
 - nom : Trevor
@@ -193,255 +101,453 @@ Compte créé après la reconstruction finale :
 - téléphone : `+237681079235`
 - rôle : `administrateur`
 - statut : `actif`
-- e-mail vérifié : `false`
-- mot de passe : valeur fournie par l'utilisateur, non reproduite dans ce document pour sécurité
 
-Vérifications effectuées :
+Le mot de passe administrateur n’est pas écrit dans ce document pour des raisons de sécurité.
 
-- le compte existe ;
-- le mot de passe fourni est valide ;
-- le rôle est `administrateur` ;
-- le téléphone est enregistré avec `+237` ;
-- la base contient un seul utilisateur ;
-- cet utilisateur est administrateur.
+### 3.5. Tableau de bord
 
-### 3.7. Validation effectuée
-
-Validation frontend :
-
-- `npm run build` réussi.
-- le frontend React/Vite compile correctement.
-
-Validation backend :
-
-- syntaxe PHP vérifiée pour `bootstrap/app.php`.
-- syntaxe PHP vérifiée pour `AuthController`.
-- routes API chargées correctement.
-- migrations exécutées.
-- tests d'authentification Laravel : 10 tests réussis, 23 assertions.
-
-Tests d'authentification couvrant notamment :
-
-- inscription ;
-- préfixe `+237` automatique ;
-- e-mail déjà utilisé ;
-- mot de passe incorrect ;
-- compte suspendu ;
-- limitation des tentatives de connexion ;
-- accès `/me` sans jeton ;
-- connexion avec téléphone ;
-- mot de passe oublié ;
-- réinitialisation du mot de passe.
-
-Validation finale de la base :
-
-- migrations marquées comme exécutées ;
-- rôles `utilisateur` et `administrateur` présents ;
-- compte Trevor présent ;
-- rôle Trevor = `administrateur` ;
-- mot de passe Trevor valide.
-
-## 4. État actuel du projet
-
-### 4.1. Ce qui fonctionne actuellement
-
-- création de la base `myfinance` ;
-- migrations Laravel ;
-- inscription utilisateur ;
-- connexion e-mail ou téléphone ;
-- préfixe `+237` automatique ;
-- mot de passe oublié ;
-- réinitialisation du mot de passe ;
-- jetons Sanctum ;
-- accès `/me` ;
-- déconnexion ;
-- rôle utilisateur ;
-- rôle administrateur ;
-- compte administrateur Trevor ;
-- tableau de bord basique ;
-- affichage du prénom, nom et rôle ;
-- erreurs utilisateur plus compréhensibles.
-
-### 4.2. Écrans frontend actuellement présents
-
-- connexion ;
-- inscription ;
-- mot de passe oublié ;
-- nouveau mot de passe ;
-- tableau de bord basique.
-
-### 4.3. API backend actuellement présente
-
-- `POST /api/register`
-- `POST /api/login`
-- `POST /api/forgot-password`
-- `POST /api/reset-password`
-- `GET /api/me`
-- `POST /api/logout`
-
-### 4.4. Tableau de bord actuel
-
-Le tableau de bord actuel est seulement une page de démonstration/prototype :
+Le tableau de bord actuel est minimal :
 
 - affiche le prénom et le nom ;
 - affiche le rôle ;
 - permet la déconnexion ;
-- ne contient pas encore les fonctions financières réelles.
+- contient un lien vers `/canaux`.
 
-## 5. Notre position par rapport au projet final
+Ce tableau de bord n’est pas encore le tableau de bord financier final.
 
-À ce stade, MYFINANCE est un MVP d'authentification et de gestion de compte, pas encore une application financière complète.
+### 3.6. Module Canaux
 
-La base actuelle est saine après reconstruction, mais elle ne contient encore que le compte administrateur Trevor. Les anciennes données utilisateur ont été supprimées lors de la reconstruction finale.
+La branche `module-canaux` contient le module Canaux complet au niveau backend et frontend.
 
-Nous avons terminé une bonne partie du socle technique nécessaire :
+Types de canaux disponibles :
 
-- frontend React ;
-- API Laravel ;
-- authentification ;
-- rôles de base ;
-- gestion des utilisateurs ;
-- base MySQL ;
-- erreurs plus compréhensibles ;
-- téléphone camerounais normalisé.
+- `especes`
+- `mtn_momo`
+- `orange_money`
+- `banque`
 
-Mais le cœur métier financier n'a pas encore été développé dans les fichiers observés.
+Fonctionnalités :
 
-### 5.1. Ce qui manque pour une version finale
+- créer un canal ;
+- lister les canaux ;
+- modifier un canal ;
+- activer un canal ;
+- désactiver un canal ;
+- définir un solde initial ;
+- afficher le solde du canal ;
+- afficher le solde global consolidé ;
+- conserver les canaux désactivés dans le solde global ;
+- empêcher deux canaux du même utilisateur d’avoir le même nom ;
+- permettre le même nom à deux utilisateurs différents ;
+- empêcher un utilisateur de voir ou modifier les canaux d’un autre utilisateur ;
+- retourner 404 lorsqu’un canal appartient à un autre utilisateur.
 
-Les éléments suivants doivent être définis et développés selon les besoins réels de MYFINANCE :
+Règle du solde :
 
-- définition détaillée du projet final ;
-- modèle financier complet ;
-- revenus ;
-- dépenses ;
-- catégories ;
-- budgets ;
-- objectifs ;
-- épargne ;
-- comptes financiers ;
-- transactions ;
-- soldes ;
-- encaissements ;
-- rapports ;
-- graphiques ;
-- historique ;
-- export PDF/Excel ;
-- notifications ;
-- administration complète ;
-- gestion des utilisateurs par l'administrateur ;
-- activation/suspension des comptes ;
-- permissions détaillées ;
-- gestion des rôles ;
-- sécurité avancée ;
-- validation métier ;
-- tests E2E ;
-- tests frontend ;
-- tests API complets ;
-- sauvegarde automatique ;
-- restauration ;
-- environnement de production ;
-- déploiement ;
-- configuration HTTPS ;
-- variables d'environnement de production ;
-- stratégie de mot de passe ;
-- politique de confidentialité ;
-- conditions d'utilisation ;
-- suivi des erreurs ;
-- journalisation ;
-- documentation utilisateur.
+- le solde initial est positif ou nul ;
+- le solde actuel est, pour l'instant, égal au solde initial ;
+- les transactions viendront enrichir ce solde plus tard ;
+- la somme globale inclut les canaux actifs et désactivés.
 
-### 5.2. Position honnête
+### 3.7. API Canaux
 
-Le projet est actuellement à un stade de prototype/MVP d'authentification.
+Routes protégées par `auth:sanctum` :
 
-Il est suffisamment avancé pour :
+- `GET /api/channels`
+- `POST /api/channels`
+- `GET /api/channels/{id}`
+- `PUT /api/channels/{id}`
+- `PATCH /api/channels/{id}/status`
+
+La liste retourne :
+
+- `data` : liste des canaux ;
+- `meta.global_balance` : solde global.
+
+Chaque canal retourne :
+
+- `id`
+- `type`
+- `label`
+- `initial_balance`
+- `balance`
+- `is_active`
+
+### 3.8. Écran React « Mes canaux »
+
+Route protégée :
+
+- `/canaux`
+
+Éléments disponibles :
+
+- lien depuis le tableau de bord ;
+- solde global en haut ;
+- carte par canal ;
+- nom du canal ;
+- type ;
+- solde ;
+- statut actif/désactivé ;
+- bouton Modifier ;
+- bouton Activer/Désactiver ;
+- confirmation avant désactivation ;
+- formulaire de création ;
+- formulaire de modification ;
+- état chargement ;
+- état erreur ;
+- état liste vide ;
+- état liste remplie ;
+- erreurs 422 sous les champs ;
+- formatage des montants avec `Intl.NumberFormat('fr-FR')` ;
+- affichage FCFA ;
+- composants déclarés hors de la page pour conserver le focus.
+
+## 4. Base de données actuelle
+
+La base `myfinance` a été recréée après une corruption InnoDB.
+
+La reconstruction a supprimé toutes les anciennes données utilisateur.
+
+Tables principales :
+
+- `users`
+- `roles`
+- `channels`
+- `password_reset_tokens`
+- `sessions`
+- `cache`
+- `cache_locks`
+- `jobs`
+- `job_batches`
+- `failed_jobs`
+- `personal_access_tokens`
+- `migrations`
+
+Rôles présents :
+
+- `1` : `utilisateur`
+- `2` : `administrateur`
+
+Utilisateur actuel :
+
+- 1 utilisateur ;
+- 1 administrateur Trevor.
+
+La base contient actuellement aucun canal, sauf si des canaux ont été ajoutés depuis la dernière vérification.
+
+## 5. Problèmes rencontrés et solutions
+
+### 5.1. Base `myfinance` inexistante
+
+Erreur :
+
+```text
+SQLSTATE[HY000] [1049] Unknown database 'myfinance'
+```
+
+Solution :
+
+- création de la base `myfinance` ;
+- collation `utf8mb4_unicode_ci` ;
+- exécution des migrations.
+
+### 5.2. Rôle utilisateur absent
+
+Erreur :
+
+```text
+No query results for model [App\Models\Role]
+```
+
+Cause :
+
+- la table `roles` existait mais était vide ;
+- l’inscription cherchait le rôle `utilisateur`.
+
+Solution :
+
+- exécution du seeder ;
+- création des rôles `utilisateur` et `administrateur`.
+
+### 5.3. Perte de focus du téléphone
+
+Cause :
+
+- `TextField` était déclaré à l’intérieur de `RegisterPage` ;
+- chaque frappe recréait le composant ;
+- l’input était supprimé puis recréé ;
+- le focus disparaissait.
+
+Solution :
+
+- extraction de `TextField` hors de `RegisterPage`.
+
+### 5.4. Obligation de saisir `+237`
+
+Solution :
+
+- normalisation automatique du téléphone côté backend ;
+- ajout automatique de `+237`.
+
+### 5.5. Erreurs techniques visibles
+
+Exemples supprimés de l’interface :
+
+- `SQLSTATE`
+- `QueryException`
+- `No query results`
+- détails d’exception PHP
+- messages internes serveur.
+
+Solution :
+
+- gestionnaire d’exceptions API ;
+- erreurs 404 remplacées par un message français ;
+- erreurs 500 remplacées par un message français ;
+- erreurs de validation conservées ;
+- messages d’erreur d’inscription traduits.
+
+### 5.6. Corruption InnoDB
+
+MySQL avait présenté :
+
+- pages InnoDB avec numéro de séquence dans le futur ;
+- tables `users` et `roles` indiquées comme inexistantes dans le moteur ;
+- `CHECK TABLE` en échec ;
+- démarrage MySQL irrégulier.
+
+Solution :
+
+- arrêt de MySQL ;
+- suppression du dossier physique `C:\xampp\mysql\data\myfinance` ;
+- redémarrage MySQL ;
+- création d’une nouvelle base `myfinance` ;
+- exécution des migrations ;
+- recréation des rôles ;
+- recréation du compte Trevor.
+
+Cette reconstruction a supprimé toutes les anciennes données.
+
+### 5.7. Tests Canaux : rôle utilisateur dupliqué
+
+Lors des premiers tests Canaux, la factory utilisateur créait un nouveau rôle `utilisateur` pour chaque utilisateur.
+
+Résultat :
+
+- unicité `roles.nom` violée ;
+- plusieurs utilisateurs dans un même test provoquaient une erreur.
+
+Solution :
+
+- `UserFactory` utilise maintenant `Role::firstOrCreate(['nom' => 'utilisateur'])`.
+
+### 5.8. Valeur `is_active` après création
+
+Le modèle utilisait la valeur par défaut MySQL, mais le modèle Eloquent retournait `is_active` à faux après création.
+
+Solution :
+
+- ajout de `$attributes['is_active'] = true` au modèle `Channel`.
+
+## 6. Git
+
+Branche actuelle :
+
+```text
+module-canaux
+```
+
+Dernier commit :
+
+```text
+2b9f7a8 feat: add channels module
+```
+
+Commit précédent :
+
+```text
+a21c8b6 authentification
+```
+
+Le travail Canaux est enregistré dans Git.
+
+Le dépôt racine contient :
+
+- `Frontend/`
+- `backend/`
+- `.gitignore`
+- `MYFINANCE_ETAT_PROJET.md`
+
+Le worktree était propre après le commit du module Canaux.
+
+Avant une livraison finale :
+
+- vérifier que toutes les modifications sont commitées ;
+- vérifier les fichiers suivis ;
+- ne jamais versionner `.env` ;
+- conserver `.env.example` ;
+- vérifier qu’aucun mot de passe, clé ou secret n’est versionné ;
+- créer une sauvegarde de la base ;
+- décider si la branche `module-canaux` doit être fusionnée dans `main`.
+
+## 7. Validations effectuées
+
+### 7.1. Backend
+
+Suite complète Laravel :
+
+- 22 tests réussis ;
+- 50 assertions réussies.
+
+Tests Canaux :
+
+- 10 tests réussis ;
+- 25 assertions réussies.
+
+Cas testés :
+
+- sans jeton → 401 ;
+- création valide → 201 ;
+- type inconnu → 422 ;
+- nom déjà utilisé par le même utilisateur → 422 ;
+- même nom chez un autre utilisateur → 201 ;
+- solde négatif → 422 ;
+- canal d’un autre utilisateur → 404 ;
+- désactivation → 200, `is_active=false` ;
+- liste → solde global égal à la somme ;
+- modification → 200 ;
+- nom du canal actuel autorisé lors de la modification.
+
+Migration Canaux :
+
+- `migrate` réussi ;
+- `rollback --step=1` réussi ;
+- `migrate` réussi après rollback.
+
+Routes Canaux :
+
+- 5 routes protégées présentes.
+
+### 7.2. Frontend
+
+Validation réussie :
+
+- `npm run build` réussi ;
+- `npm run lint` réussi sans avertissement.
+
+### 7.3. Vérifications non effectuées
+
+Les points suivants n’ont pas encore été vérifiés sur un appareil réel :
+
+- affichage sur téléphone ;
+- affichage sur PC ;
+- utilisation tactile ;
+- rejeu Postman avec jeton ;
+- en-tête `Accept: application/json` dans Postman ;
+- comportement visuel de la maquette réelle ;
+- test navigateur complet de création/modification/désactivation.
+
+## 8. Position actuelle par rapport à la version finale
+
+MYFINANCE est actuellement un MVP d’authentification avec un module Canaux fonctionnel.
+
+Le projet est suffisamment avancé pour :
 
 - créer un compte ;
 - se connecter ;
 - récupérer son profil ;
-- gérer le mot de passe ;
+- réinitialiser son mot de passe ;
 - utiliser un compte administrateur ;
-- afficher un tableau de bord minimal.
+- créer des canaux ;
+- modifier des canaux ;
+- activer/désactiver des canaux ;
+- suivre un solde initial par canal ;
+- suivre un solde global ;
+- isoler les canaux entre utilisateurs.
 
-Il n'est pas encore suffisamment avancé pour être présenté comme une application financière complète, car les fonctionnalités financières principales ne sont pas présentes dans le code actuel observé.
+Le projet n’est pas encore une application financière complète.
 
-## 6. Risques et points d'attention
+Le cœur financier reste à développer :
 
-### 6.1. Base de données
+- catégories ;
+- transactions ;
+- revenus ;
+- dépenses ;
+- transferts internes ;
+- frais de transfert ;
+- comptes financiers ;
+- budgets ;
+- objectifs ;
+- épargne ;
+- encaissements ;
+- historique ;
+- rapports ;
+- graphiques ;
+- export PDF/Excel ;
+- notifications ;
+- administration complète ;
+- gestion des utilisateurs ;
+- activation/suspension des comptes ;
+- permissions détaillées ;
+- audit ;
+- sauvegarde/restauration ;
+- déploiement production ;
+- HTTPS ;
+- monitoring ;
+- journalisation ;
+- tests E2E ;
+- tests frontend ;
+- documentation utilisateur ;
+- politique de confidentialité ;
+- conditions d’utilisation.
 
-- MySQL avait présenté une corruption InnoDB.
-- La base finale a été recréée.
-- Les anciennes données ont été supprimées.
-- Une sauvegarde régulière doit être mise en place.
-- Une copie de secours doit être conservée avant toute modification importante.
+## 9. Module suivant
 
-### 6.2. Git
+Le guide prévoit :
 
-Au moment de la vérification, `git status` indiquait :
+1. catégories ;
+2. transactions ;
+3. transferts.
 
-```text
-?? Frontend/
-?? backend/
-```
+Avant les transactions, les catégories doivent être définies afin de classer les revenus et dépenses.
 
-Cela signifie que les dossiers `Frontend/` et `backend/` étaient non suivis par Git dans le dépôt racine observé.
+Les transferts internes devront respecter la règle :
 
-Avant une livraison finale :
+- un transfert ne compte ni comme revenu ni comme dépense ;
+- les frais du transfert sont une dépense.
 
-- vérifier les fichiers suivis ;
-- ajouter les bons fichiers au dépôt ;
-- ajouter les secrets dans `.gitignore` ;
-- ne jamais versionner `.env` ;
-- créer un commit initial propre ;
-- vérifier qu'il n'y a pas de mot de passe ou clé privée dans les fichiers versionnés.
+## 10. Priorités recommandées
 
-### 6.3. Secrets
+1. décider si `module-canaux` est fusionné dans `main` ;
+2. vérifier l’écran `/canaux` sur téléphone et PC ;
+3. rejouer les appels API dans Postman ;
+4. définir précisément le modèle financier final ;
+5. écrire un cahier des charges fonctionnel ;
+6. définir les catégories ;
+7. créer le module Catégories ;
+8. créer le module Transactions ;
+9. créer les transferts internes ;
+10. enrichir le solde des canaux avec les transactions ;
+11. créer les rapports ;
+12. créer l’interface d’administration ;
+13. ajouter les tests E2E ;
+14. préparer la sauvegarde ;
+15. préparer le déploiement production.
 
-- le mot de passe administrateur n'est pas écrit dans ce document ;
-- `.env` contient des paramètres locaux sensibles ;
-- `.env` ne doit jamais être envoyé dans un dépôt public ;
-- les mots de passe de production doivent être différents des mots de passe locaux.
+## 11. Conclusion
 
-### 6.4. Administration
+MYFINANCE possède maintenant :
 
-Le compte Trevor est administrateur dans la base, mais aucune interface d'administration complète n'existe encore.
+- une authentification stable ;
+- une base reconstruite ;
+- des rôles ;
+- un compte administrateur ;
+- un module Canaux backend ;
+- un écran React Mes canaux ;
+- des tests automatisés ;
+- une branche Git dédiée ;
+- un commit Git du module Canaux.
 
-Le rôle `administrateur` est enregistré dans la base, mais l'application ne possède pas encore toutes les protections et écrans nécessaires pour gérer les utilisateurs, les comptes, les permissions et les données financières.
+Le projet est proche d’un MVP d’authentification + gestion des canaux, mais reste loin d’une application financière complète.
 
-## 7. Priorités recommandées
-
-Pour avancer vers une version finale, l'ordre recommandé est :
-
-1. définir précisément les fonctionnalités financières finales ;
-2. écrire un cahier des charges / spécification fonctionnelle ;
-3. définir le modèle de données financier ;
-4. créer les migrations pour les transactions, comptes, catégories, budgets, etc. ;
-5. créer les API Laravel correspondantes ;
-6. créer les écrans React correspondants ;
-7. ajouter les règles de permission administrateur/utilisateur ;
-8. créer une interface d'administration ;
-9. ajouter les rapports et graphiques ;
-10. ajouter les tests frontend/API/E2E ;
-11. sécuriser les variables d'environnement ;
-12. sauvegarder la base ;
-13. préparer le déploiement ;
-14. effectuer une validation utilisateur finale.
-
-## 8. Conclusion
-
-La session a permis de résoudre plusieurs problèmes importants :
-
-- base `myfinance` inexistante ;
-- rôle utilisateur absent ;
-- perte de focus du téléphone ;
-- obligation de saisir `+237` ;
-- erreurs techniques visibles ;
-- corruption MySQL ;
-- création du compte administrateur Trevor.
-
-La base a été reconstruite proprement, les migrations sont exécutées, les rôles sont présents et Trevor est administrateur.
-
-Le projet est maintenant sur une base technique d'authentification stable, mais il reste encore une étape majeure : définir et développer le cœur financier de MYFINANCE.
-
-Sans définition précise du produit final, il n'est pas possible d'affirmer que le projet est proche de sa version finale. À ce stade, nous sommes proches d'un MVP d'authentification, mais loin d'une application financière complète.
+La prochaine étape majeure est la définition précise du produit final puis le développement des catégories, transactions, transferts et rapports.

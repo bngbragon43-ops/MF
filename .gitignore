@@ -1,0 +1,80 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Frontend builds and generated files
+dist/
+dist-ssr/
+build/
+.vite/
+*.tsbuildinfo
+
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+
+# Laravel runtime files
+backend/storage/*.key
+backend/storage/app/private/*
+backend/storage/app/public/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/logs/*
+backend/bootstrap/cache/*
+backend/public/build/
+backend/public/hot/
+backend/public/storage/
+backend/.phpunit.cache/
+backend/.phpunit.result.cache
+backend/auth.json
+
+# Keep Laravel placeholder files
+!backend/storage/**/.gitignore
+!backend/bootstrap/cache/.gitignore
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Test and coverage output
+coverage/
+.nyc_output/
+phpunit.result.cache
+.phpunit.cache/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.fleet/
+.nova/
+.zed/
+.vs/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Local tooling
+.phpactor.json
+Homestead.json
+Homestead.yaml
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*~

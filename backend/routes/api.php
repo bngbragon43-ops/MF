@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\ChannelController;
+use App\Http\Controllers\Api\CategoryController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -17,4 +18,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/channels/{id}', [ChannelController::class, 'show']);
     Route::put('/channels/{id}', [ChannelController::class, 'update']);
     Route::patch('/channels/{id}/status', [ChannelController::class, 'status']);
+    Route::get('/categories', [CategoryController::class, 'index']);
+    Route::post('/categories', [CategoryController::class, 'store']);
+    Route::put('/categories/{id}', [CategoryController::class, 'update']);
+    Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::post('/categories', [CategoryController::class, 'adminStore']);
+        Route::put('/categories/{id}', [CategoryController::class, 'adminUpdate']);
+        Route::delete('/categories/{id}', [CategoryController::class, 'adminDestroy']);
+    });
 });

@@ -15,5 +15,7 @@ class DatabaseSeeder extends Seeder
         foreach (['utilisateur', 'administrateur'] as $nom) {
             Role::firstOrCreate(['nom' => $nom]);
         }
+
+        $this->call(CategorySeeder::class);
     }
 }

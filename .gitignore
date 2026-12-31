@@ -32,6 +32,9 @@ backend/public/storage/
 backend/.phpunit.cache/
 backend/.phpunit.result.cache
 backend/auth.json
+backend/myfinance
+*.sqlite
+*.sqlite-*
 
 # Keep Laravel placeholder files
 !backend/storage/**/.gitignore

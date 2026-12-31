@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import api from '../api'
 
 export default function DashboardPage() {
@@ -44,6 +44,7 @@ export default function DashboardPage() {
             <h1 className="card-title">Tableau de bord</h1>
             <p>Bienvenue, {profile?.user?.first_name} {profile?.user?.last_name}.</p>
             <div className="badge badge-primary mt-2">{profile?.role}</div>
+            <Link to="/canaux" className="btn btn-primary mt-5">Mes canaux</Link>
           </div>
         </section>
       </div>

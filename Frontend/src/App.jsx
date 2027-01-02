@@ -8,6 +8,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import OfflineBanner from './components/OfflineBanner.jsx'
 import ChannelsPage from './pages/ChannelsPage.jsx'
 import CategoriesPage from './pages/CategoriesPage.jsx'
+import TransactionsPage from './pages/TransactionsPage.jsx'
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/canaux" element={<ChannelsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/transactions" element={<TransactionsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

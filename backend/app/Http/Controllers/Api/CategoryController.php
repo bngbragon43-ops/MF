@@ -8,6 +8,7 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -44,6 +45,11 @@ class CategoryController extends Controller
     {
         $category = Category::findOrFail($id);
         $this->authorizePersonal($request, $category);
+        if (Transaction::withTrashed()->where('category_id', $category->id)->exists()) {
+            return response()->json([
+                'message' => 'Cette catégorie est utilisée par une transaction et ne peut pas être supprimée.',
+            ], 422);
+        }
         $category->delete();
 
         return response()->json([
@@ -72,6 +78,11 @@ class CategoryController extends Controller
     public function adminDestroy(Request $request, int $id): JsonResponse
     {
         $category = Category::whereNull('user_id')->where('is_default', true)->findOrFail($id);
+        if (Transaction::withTrashed()->where('category_id', $category->id)->exists()) {
+            return response()->json([
+                'message' => 'Cette catégorie est utilisée par une transaction et ne peut pas être supprimée.',
+            ], 422);
+        }
         $category->delete();
 
         return response()->json([

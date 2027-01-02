@@ -46,6 +46,7 @@ export default function DashboardPage() {
             <div className="badge badge-primary mt-2">{profile?.role}</div>
             <Link to="/canaux" className="btn btn-primary mt-5">Mes canaux</Link>
             <Link to="/categories" className="btn btn-outline btn-primary mt-5 ml-2">Mes catégories</Link>
+            <Link to="/transactions" className="btn btn-outline btn-primary mt-5 ml-2">Transactions</Link>
           </div>
         </section>
       </div>

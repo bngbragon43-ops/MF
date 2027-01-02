@@ -11,12 +11,27 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ChannelController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $channels = $request->user()->channels()->orderBy('created_at')->get();
+        $channels = $request->user()->channels()
+            ->withSum(['transactions as confirmed_revenue_net_sum' => function ($query) {
+                $query->where('status', 'confirmee')->where('type', 'revenu');
+            }], DB::raw('(amount - fees)'))
+            ->withSum(['transactions as confirmed_expense_sum' => function ($query) {
+                $query->where('status', 'confirmee')->where('type', 'depense');
+            }], DB::raw('(amount + fees)'))
+            ->withSum(['transactions as confirmed_transfer_out_sum' => function ($query) {
+                $query->where('status', 'confirmee')->where('type', 'transfert');
+            }], DB::raw('(amount + fees)'))
+            ->withSum(['incomingTransactions as confirmed_transfer_in_sum' => function ($query) {
+                $query->where('status', 'confirmee')->where('type', 'transfert');
+            }], 'amount')
+            ->orderBy('created_at')
+            ->get();
 
         return ChannelResource::collection($channels)->additional([
             'meta' => [

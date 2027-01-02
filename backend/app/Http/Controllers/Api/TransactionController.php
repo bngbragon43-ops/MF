@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Services\BudgetService;
 
 class TransactionController extends Controller
 {
@@ -28,9 +29,9 @@ class TransactionController extends Controller
         return TransactionResource::collection($query->latest('transaction_date')->paginate(15));
     }
 
-    public function store(StoreTransactionRequest $request): JsonResponse
+    public function store(StoreTransactionRequest $request, BudgetService $budgetService): JsonResponse
     {
-        $transaction = DB::transaction(function () use ($request) {
+        $transaction = DB::transaction(function () use ($request, $budgetService) {
             $transaction = new Transaction([
                 ...$request->validated(),
                 'status' => 'confirmee',
@@ -46,6 +47,7 @@ class TransactionController extends Controller
                 'new_status' => 'confirmee',
                 'changed_at' => now(),
             ]);
+            $budgetService->recalculateForTransaction($transaction);
             return $transaction;
         });
 
@@ -58,22 +60,28 @@ class TransactionController extends Controller
         return new TransactionResource($transaction);
     }
 
-    public function update(UpdateTransactionRequest $request, int $id): TransactionResource
+    public function update(UpdateTransactionRequest $request, int $id, BudgetService $budgetService): TransactionResource
     {
         $transaction = $request->user()->transactions()->findOrFail($id);
+        $oldCategoryId = $transaction->category_id;
+        $oldDate = $transaction->transaction_date?->copy();
         DB::transaction(function () use ($request, $transaction) {
             $transaction->update([
                 ...$request->validated(),
                 'fees' => $request->validated('fees', 0),
             ]);
         });
+        $budgetService->recalculateForTransactionChange($transaction->fresh(), $oldCategoryId, $oldDate);
         return new TransactionResource($transaction->fresh()->load(['channel', 'destinationChannel', 'category', 'statusHistories']));
     }
 
-    public function destroy(Request $request, int $id): JsonResponse
+    public function destroy(Request $request, int $id, BudgetService $budgetService): JsonResponse
     {
         $transaction = $request->user()->transactions()->findOrFail($id);
+        $oldCategoryId = $transaction->category_id;
+        $oldDate = $transaction->transaction_date?->copy();
         $transaction->delete();
+        $budgetService->recalculateDeletedExpense($request->user()->id, $oldCategoryId, $oldDate);
         return response()->json(['message' => 'Transaction supprimée.']);
     }
 }

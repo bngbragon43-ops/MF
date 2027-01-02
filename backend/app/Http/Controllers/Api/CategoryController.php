@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\Budget;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -50,6 +51,11 @@ class CategoryController extends Controller
                 'message' => 'Cette catégorie est utilisée par une transaction et ne peut pas être supprimée.',
             ], 422);
         }
+        if (Budget::where('category_id', $category->id)->exists()) {
+            return response()->json([
+                'message' => 'Cette catégorie est utilisée par un budget et ne peut pas être supprimée.',
+            ], 422);
+        }
         $category->delete();
 
         return response()->json([
@@ -81,6 +87,11 @@ class CategoryController extends Controller
         if (Transaction::withTrashed()->where('category_id', $category->id)->exists()) {
             return response()->json([
                 'message' => 'Cette catégorie est utilisée par une transaction et ne peut pas être supprimée.',
+            ], 422);
+        }
+        if (Budget::where('category_id', $category->id)->exists()) {
+            return response()->json([
+                'message' => 'Cette catégorie est utilisée par un budget et ne peut pas être supprimée.',
             ], 422);
         }
         $category->delete();

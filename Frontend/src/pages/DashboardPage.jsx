@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api'
+import { getAlerts, markAlertRead } from '../services/budgets'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [alerts, setAlerts] = useState([])
+  const [alertsError, setAlertsError] = useState('')
 
   useEffect(() => {
     api.get('/me')
@@ -16,6 +19,9 @@ export default function DashboardPage() {
         navigate('/login', { replace: true })
       })
       .finally(() => setLoading(false))
+    getAlerts()
+      .then((data) => setAlerts((data.data || []).filter((alert) => !alert.is_read)))
+      .catch(() => setAlertsError('Impossible de charger les alertes.'))
   }, [navigate])
 
   const logout = async () => {
@@ -25,6 +31,16 @@ export default function DashboardPage() {
       localStorage.removeItem('myfinance_token')
       localStorage.removeItem('myfinance_user')
       navigate('/login', { replace: true })
+    }
+
+  }
+
+  const readAlert = async (id) => {
+    try {
+      await markAlertRead(id)
+      setAlerts((current) => current.filter((alert) => alert.id !== id))
+    } catch {
+      setAlertsError('Impossible de marquer l’alerte comme lue.')
     }
   }
 
@@ -47,6 +63,9 @@ export default function DashboardPage() {
             <Link to="/canaux" className="btn btn-primary mt-5">Mes canaux</Link>
             <Link to="/categories" className="btn btn-outline btn-primary mt-5 ml-2">Mes catégories</Link>
             <Link to="/transactions" className="btn btn-outline btn-primary mt-5 ml-2">Transactions</Link>
+            <Link to="/budgets" className="btn btn-outline btn-primary mt-5 ml-2">Budgets</Link>
+            {alertsError && <p role="alert" className="mt-3 text-sm text-[#93000a]">{alertsError}</p>}
+            {alerts.length > 0 && <div className="mt-5 flex flex-col gap-2">{alerts.map((alert) => <div key={alert.id} className={`rounded-lg border p-3 text-sm ${alert.level === 'depassement' ? 'border-[#ba1a1a] bg-[#ffdad6] text-[#93000a]' : 'border-[#c69200] bg-[#fff2b3] text-[#725900]'}`}><p>{alert.message}</p><button type="button" onClick={() => readAlert(alert.id)} className="mt-2 text-xs font-semibold underline">Marquer comme lue</button></div>)}</div>}
           </div>
         </section>
       </div>

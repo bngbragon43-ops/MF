@@ -9,6 +9,7 @@ import OfflineBanner from './components/OfflineBanner.jsx'
 import ChannelsPage from './pages/ChannelsPage.jsx'
 import CategoriesPage from './pages/CategoriesPage.jsx'
 import TransactionsPage from './pages/TransactionsPage.jsx'
+import BudgetsPage from './pages/BudgetsPage.jsx'
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/canaux" element={<ChannelsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/transactions" element={<TransactionsPage />} />
+          <Route path="/budgets" element={<BudgetsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

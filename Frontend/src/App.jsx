@@ -10,6 +10,7 @@ import ChannelsPage from './pages/ChannelsPage.jsx'
 import CategoriesPage from './pages/CategoriesPage.jsx'
 import TransactionsPage from './pages/TransactionsPage.jsx'
 import BudgetsPage from './pages/BudgetsPage.jsx'
+import DashboardStatsPage from './pages/DashboardStatsPage.jsx'
 
 export default function App() {
   return (
@@ -21,7 +22,8 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<DashboardStatsPage />} />
+          <Route path="/account-dashboard" element={<DashboardPage />} />
           <Route path="/canaux" element={<ChannelsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/transactions" element={<TransactionsPage />} />

@@ -64,6 +64,7 @@ export default function DashboardPage() {
             <Link to="/categories" className="btn btn-outline btn-primary mt-5 ml-2">Mes catégories</Link>
             <Link to="/transactions" className="btn btn-outline btn-primary mt-5 ml-2">Transactions</Link>
             <Link to="/budgets" className="btn btn-outline btn-primary mt-5 ml-2">Budgets</Link>
+            <Link to="/dashboard" className="btn btn-outline btn-primary mt-5 ml-2">Statistiques</Link>
             {alertsError && <p role="alert" className="mt-3 text-sm text-[#93000a]">{alertsError}</p>}
             {alerts.length > 0 && <div className="mt-5 flex flex-col gap-2">{alerts.map((alert) => <div key={alert.id} className={`rounded-lg border p-3 text-sm ${alert.level === 'depassement' ? 'border-[#ba1a1a] bg-[#ffdad6] text-[#93000a]' : 'border-[#c69200] bg-[#fff2b3] text-[#725900]'}`}><p>{alert.message}</p><button type="button" onClick={() => readAlert(alert.id)} className="mt-2 text-xs font-semibold underline">Marquer comme lue</button></div>)}</div>}
           </div>

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\BudgetController;
 use App\Http\Controllers\Api\AlertController;
+use App\Http\Controllers\Api\DashboardController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -36,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/budgets/{id}', [BudgetController::class, 'destroy']);
     Route::get('/alerts', [AlertController::class, 'index']);
     Route::patch('/alerts/{id}/read', [AlertController::class, 'read']);
+    Route::get('/dashboard', DashboardController::class);
 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::post('/categories', [CategoryController::class, 'adminStore']);

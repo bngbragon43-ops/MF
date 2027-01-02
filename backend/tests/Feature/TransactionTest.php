@@ -126,6 +126,32 @@ class TransactionTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('destination_channel_id');
     }
 
+    public function test_expense_accepts_null_destination_channel_from_frontend(): void
+    {
+        $this->postJson('/api/transactions', [
+            'type' => 'depense',
+            'amount' => '100',
+            'fees' => '0',
+            'channel_id' => $this->momo->id,
+            'category_id' => $this->expense->id,
+            'destination_channel_id' => null,
+            'transaction_date' => now()->toISOString(),
+        ])->assertCreated();
+    }
+
+    public function test_transfer_accepts_null_category_from_frontend(): void
+    {
+        $this->postJson('/api/transactions', [
+            'type' => 'transfert',
+            'amount' => '100',
+            'fees' => '0',
+            'channel_id' => $this->momo->id,
+            'category_id' => null,
+            'destination_channel_id' => $this->orange->id,
+            'transaction_date' => now()->toISOString(),
+        ])->assertCreated();
+    }
+
     public function test_other_users_channel_returns_422(): void
     {
         $other = User::factory()->create();

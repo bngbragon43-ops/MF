@@ -30,6 +30,7 @@ class UpdateTransactionRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:255'],
             'channel_id' => ['required', 'integer', Rule::exists('channels', 'id')->where(fn ($query) => $query->where('user_id', $this->user()->id)->where('is_active', true))],
             'category_id' => [
+                'exclude_if:type,transfert',
                 'required_unless:type,transfert',
                 'prohibited_if:type,transfert',
                 'integer',
@@ -42,6 +43,7 @@ class UpdateTransactionRequest extends FormRequest
                 }),
             ],
             'destination_channel_id' => [
+                'exclude_unless:type,transfert',
                 'required_if:type,transfert',
                 'prohibited_unless:type,transfert',
                 'integer',
